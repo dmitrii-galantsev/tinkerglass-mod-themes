@@ -1,12 +1,12 @@
 {
-  "$comment": "Named palettes, straight-alpha AARRGGBB in roles order. Original leaves both renderers unchanged. A palette's key is its name in lower case with _ for other characters. theme_console holds the dark palette of the console where it differs from the one that the DJI menus get (a translucent one: the menus need opaque colors). theme_light holds the light variant of each palette (Dark mode off, console only); theme_style and theme_light_style hold tg_style values in style_fields order for the palettes that change shapes. Stock RGB values exclude external images. Background bitmap offsets are relative to dladdr's image base in libew_gls.so, zv902 1.0.1600. Their interior opacity is normalized to match the console's opaque surfaces while retaining edge coverage.",
+  "$comment": "Named palettes, straight-alpha AARRGGBB in roles order. Original leaves both renderers unchanged. A palette's key is its name in lower case with _ for other characters. theme_console holds the dark palette of the console where it differs from the one that the DJI menus get (a translucent one: the menus need opaque colors). theme_light holds the light variant of each palette (Dark mode off, console only); theme_style and theme_light_style hold tg_style values in style_fields order for the palettes that change shapes. theme_ext and theme_light_ext hold tg_style_ext values (layout and control looks, ext_fields order) for the palettes that have them; a platform without them draws the palette and the style only. Stock RGB values exclude external images. Background bitmap offsets are relative to dladdr's image base in libew_gls.so, zv902 1.0.1600. Their interior opacity is normalized to match the console's opaque surfaces while retaining edge coverage.",
   "theme": {
     "names": [
       "Original",
       "Tinkerglass",
+      "DJI",
       "Ember",
       "Ocean",
-      "Violet",
       "Joshua",
       "Neon",
       "Windows 98",
@@ -51,6 +51,21 @@
       "thumb",
       "modal"
     ],
+    "ext_fields": [
+      "flags",
+      "ring",
+      "row_h",
+      "row_gap",
+      "rail_w",
+      "tab_h",
+      "tab_gap",
+      "switch_off",
+      "switch_on",
+      "switch_knob",
+      "font",
+      "palette_hash_lo",
+      "palette_hash_hi"
+    ],
     "tinkerglass": [
       4278520331,
       822083583,
@@ -68,6 +83,24 @@
       4279906099,
       4280036656,
       4279384629
+    ],
+    "dji": [
+      4279045389,
+      4283059277,
+      4294967295,
+      4289375148,
+      4294953984,
+      4278584839,
+      4293295650,
+      4281217073,
+      4195686168,
+      4198712646,
+      1382168,
+      1382168,
+      1382168,
+      3003121664,
+      4280493350,
+      3003121664
     ],
     "ember": [
       4279044103,
@@ -104,24 +137,6 @@
       4280038482,
       4279905349,
       4279514718
-    ],
-    "violet": [
-      4278781712,
-      822083583,
-      4294967295,
-      4290621648,
-      4291076351,
-      4280488756,
-      4293955546,
-      4283054939,
-      4279438877,
-      4282724447,
-      4279110166,
-      4280293165,
-      4280884793,
-      4282067536,
-      4281344575,
-      4282131544
     ],
     "joshua": [
       4278912785,
@@ -343,6 +358,24 @@
       4293127404,
       4291094754
     ],
+    "dji": [
+      4279045389,
+      4283059277,
+      4294967295,
+      4289375148,
+      4294953984,
+      4278584839,
+      4293295650,
+      4281217073,
+      4195686168,
+      4198712646,
+      1382168,
+      1382168,
+      1382168,
+      3003121664,
+      4280493350,
+      3003121664
+    ],
     "ember": [
       4294695364,
       1081757502,
@@ -378,24 +411,6 @@
       4292076794,
       4293061880,
       4291157240
-    ],
-    "violet": [
-      4293319923,
-      1079000176,
-      4280161328,
-      4283778926,
-      4285153208,
-      4294967295,
-      4289739418,
-      4291411675,
-      4294439932,
-      4292134635,
-      4293715191,
-      4292925168,
-      4294967295,
-      4293187832,
-      4293715191,
-      4292660725
     ],
     "joshua": [
       4293450229,
@@ -676,6 +691,20 @@
       0,
       0,
       0
+    ],
+    "dji": [
+      0,
+      60,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
     ]
   },
   "theme_light_style": {
@@ -774,6 +803,54 @@
       0,
       0,
       0,
+      0,
+      0
+    ],
+    "dji": [
+      0,
+      60,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "theme_ext": {
+    "dji": [
+      31,
+      4,
+      106,
+      0,
+      244,
+      124,
+      8,
+      4280229664,
+      4278251147,
+      4294967295,
+      1,
+      0,
+      0
+    ]
+  },
+  "theme_light_ext": {
+    "dji": [
+      31,
+      4,
+      106,
+      0,
+      244,
+      124,
+      8,
+      4280229664,
+      4278251147,
+      4294967295,
+      1,
       0,
       0
     ]
