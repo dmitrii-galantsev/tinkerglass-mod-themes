@@ -124,6 +124,8 @@ static void publish_palette(const tg_host *host, const tg_palette *p, const tg_s
     int extended = memcmp(ext, &no_ext, sizeof no_ext) != 0;
     if (g_pub_valid && memcmp(&g_pub_pal, p, sizeof *p) == 0 &&
         memcmp(&g_pub_style, style, sizeof *style) == 0 && memcmp(&g_pub_ext, ext, sizeof *ext) == 0) return;
+    /* the files change below; until both are in place the cache describes neither */
+    g_pub_valid = 0;
     if (mkdir(dir, 0755) < 0 && errno != EEXIST) {
         TG_LOG(host, TG_ERROR, "cannot create %s: %s", dir, strerror(errno));
         return;

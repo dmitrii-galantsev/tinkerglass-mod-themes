@@ -223,7 +223,7 @@ static void assert_palette_file(const tg_palette *want) {
     assert(memcmp(&f.style, style ? style : &none, sizeof none) == 0);
 }
 
-static int race_stop, race_bad;
+static int race_stop, race_bad, race_passes;
 
 /* Every open names one complete old or new file: publication never exposes a partial write. */
 static void *race_reader(void *unused) {
@@ -259,6 +259,7 @@ static void *race_reader(void *unused) {
                 x.version != TG_STYLE_EXT_VERSION)
                 __atomic_store_n(&race_bad, 1, __ATOMIC_RELAXED);
         }
+        __atomic_add_fetch(&race_passes, 1, __ATOMIC_RELAXED);
     }
     return NULL;
 }
@@ -509,8 +510,11 @@ int main(void) {
         assert(tg_mod_init(&host) == -1);
     }
     pthread_t reader;
-    race_stop = race_bad = 0;
+    race_stop = race_bad = race_passes = 0;
     assert(pthread_create(&reader, NULL, race_reader, NULL) == 0);
+    /* the reader reads before the first publish, so the check cannot pass without a read */
+    for (int i = 0; i < 5000 && !__atomic_load_n(&race_passes, __ATOMIC_RELAXED); i++) usleep(1000);
+    assert(__atomic_load_n(&race_passes, __ATOMIC_RELAXED) > 0);
     for (int i = 0; i < 200; i++) {
         const tg_style *style = NULL;
         const tg_style_ext *ext = NULL;
@@ -521,6 +525,24 @@ int main(void) {
     assert(pthread_join(reader, NULL) == 0);
     assert(!race_bad);
     assert(errors == 7);
+
+    /* a switch that fails between the two files caches nothing: choosing the last theme again writes both */
+    char pal_path[512], ext_path[512];
+    assert(host_path(TG_PATH_KIND_RUN, TG_PALETTE_FILE, pal_path, sizeof pal_path) > 0);
+    assert(host_path(TG_PATH_KIND_RUN, TG_STYLE_EXT_FILE, ext_path, sizeof ext_path) > 0);
+    const tg_style *dji_style = NULL, *ember_style = NULL;
+    const tg_style_ext *dji_ext = NULL, *ember_ext = NULL;
+    const tg_palette *dji = theme_console("DJI", 1, &dji_style, &dji_ext);
+    const tg_palette *ember = theme_console("Ember", 1, &ember_style, &ember_ext);
+    assert(dji_ext && !ember_ext);
+    publish_palette(&host, dji, dji_style, dji_ext);
+    assert(access(ext_path, F_OK) == 0);
+    assert(unlink(pal_path) == 0 && mkdir(pal_path, 0755) == 0);   /* rename onto a directory fails */
+    publish_palette(&host, ember, ember_style, ember_ext);
+    assert(errors == 8 && access(ext_path, F_OK) != 0);
+    assert(rmdir(pal_path) == 0);
+    publish_palette(&host, dji, dji_style, dji_ext);
+    assert(access(ext_path, F_OK) == 0 && access(pal_path, F_OK) == 0);
     puts("theme hooks passed");
     return 0;
 }
