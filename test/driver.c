@@ -227,7 +227,7 @@ static void assert_palette_file(const tg_palette *want) {
     assert(memcmp(&f.style, style ? style : &none, sizeof none) == 0);
 }
 
-static int race_stop, race_bad, race_passes;
+static int race_stop, race_bad, race_published, race_checked;
 
 /* Every open names one complete old or new file: publication never exposes a partial write. */
 static void *race_reader(void *unused) {
@@ -236,6 +236,8 @@ static void *race_reader(void *unused) {
     assert(host_path(TG_PATH_KIND_RUN, TG_PALETTE_FILE, p, sizeof p) > 0);
     assert(host_path(TG_PATH_KIND_RUN, TG_STYLE_EXT_FILE, xp, sizeof xp) > 0);
     while (!__atomic_load_n(&race_stop, __ATOMIC_RELAXED)) {
+        int published = __atomic_load_n(&race_published, __ATOMIC_ACQUIRE);
+        int palette_ok = 0, ext_ok = 0;
         int fd = open(p, O_RDONLY | O_CLOEXEC);
         if (fd < 0) {
             if (errno != ENOENT) __atomic_store_n(&race_bad, 1, __ATOMIC_RELAXED);
@@ -247,8 +249,8 @@ static void *race_reader(void *unused) {
             close(fd);
             int plain = n == (ssize_t)sizeof f.head && f.head.version == TG_PALETTE_VERSION;
             int styled = n == (ssize_t)sizeof f && f.head.version == TG_PALETTE_VERSION_STYLED;
-            if (!(plain || styled) || more != 0 || f.head.magic != TG_PALETTE_MAGIC)
-                __atomic_store_n(&race_bad, 1, __ATOMIC_RELAXED);
+            palette_ok = (plain || styled) && more == 0 && f.head.magic == TG_PALETTE_MAGIC;
+            if (!palette_ok) __atomic_store_n(&race_bad, 1, __ATOMIC_RELAXED);
         }
         int xfd = open(xp, O_RDONLY | O_CLOEXEC);
         if (xfd < 0) {
@@ -259,11 +261,13 @@ static void *race_reader(void *unused) {
             char extra;
             if (n == (ssize_t)sizeof x) more = read(xfd, &extra, 1);
             close(xfd);
-            if (n != (ssize_t)sizeof x || more != 0 || x.magic != TG_STYLE_EXT_MAGIC ||
-                x.version != TG_STYLE_EXT_VERSION)
-                __atomic_store_n(&race_bad, 1, __ATOMIC_RELAXED);
+            ext_ok = n == (ssize_t)sizeof x && more == 0 && x.magic == TG_STYLE_EXT_MAGIC &&
+                     x.version == TG_STYLE_EXT_VERSION;
+            if (!ext_ok) __atomic_store_n(&race_bad, 1, __ATOMIC_RELAXED);
         }
-        __atomic_add_fetch(&race_passes, 1, __ATOMIC_RELAXED);
+        /* Even publications are DJI: the reader must have checked both files. */
+        if (palette_ok && (published % 2 || ext_ok))
+            __atomic_store_n(&race_checked, published, __ATOMIC_RELEASE);
     }
     return NULL;
 }
@@ -516,16 +520,16 @@ int main(void) {
         assert(tg_mod_init(&host) == -1);
     }
     pthread_t reader;
-    race_stop = race_bad = race_passes = 0;
     assert(pthread_create(&reader, NULL, race_reader, NULL) == 0);
-    /* the reader reads before the first publish, so the check cannot pass without a read */
-    for (int i = 0; i < 5000 && !__atomic_load_n(&race_passes, __ATOMIC_RELAXED); i++) usleep(1000);
-    assert(__atomic_load_n(&race_passes, __ATOMIC_RELAXED) > 0);
     for (int i = 0; i < 200; i++) {
         const tg_style *style = NULL;
         const tg_style_ext *ext = NULL;
         const tg_palette *p = theme_console(i % 2 ? "DJI" : "Ember", 1, &style, &ext);
         publish_palette(&host, p, style, ext);
+        __atomic_store_n(&race_published, i + 1, __ATOMIC_RELEASE);
+        for (int wait = 0; wait < 5000 && __atomic_load_n(&race_checked, __ATOMIC_ACQUIRE) != i + 1; wait++)
+            usleep(1000);
+        assert(__atomic_load_n(&race_checked, __ATOMIC_ACQUIRE) == i + 1);
     }
     __atomic_store_n(&race_stop, 1, __ATOMIC_RELAXED);
     assert(pthread_join(reader, NULL) == 0);
