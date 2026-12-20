@@ -1,9 +1,10 @@
 # Themes
 
-Matching palettes for the tinkerglass console and DJI's stock UI on Goggles 3,
-firmware 01.00.1600.
+Matching palettes for the tinkerglass console and DJI's stock UI on the Goggles 3 (firmware
+01.00.1600) and the Goggles N3 (01.00.0900).
 
-Choose **More → tinkerglass → Mods → Themes → Theme**:
+Choose **More → tinkerglass → Mods → Themes → Theme** (on the Goggles N3 tinkerglass is in the main
+menu):
 
 | Theme | Accent | Surfaces |
 |---|---|---|
@@ -31,7 +32,7 @@ The card of Windows 7 is translucent, so the goggles' own UI shows through the c
 DJI's menus get the colors of a look, not its shapes.
 
 DJI gives the console the look of DJI's own menus and leaves DJI's menus as they are. Besides colors
-and corners it changes the console's layout and controls (`tg_style_ext`, SDK 1.6.0): the rail and
+and corners it changes the console's layout and controls (`tg_style_ext`, SDK 1.7.0): the rail and
 the page as two panels, a ring around the focused row, pill switches, tabs with the icon over the
 label, values with up/down arrows, a centered title, row and tab sizes and the humanist font. Its
 colors and sizes are read off screenshots of DJI's menus; nothing of DJI's firmware is in it.
