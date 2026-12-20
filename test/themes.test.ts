@@ -173,6 +173,9 @@ test("standalone panel renders active theme preview, selector, and conditional C
       assert.equal(previews.length, 1, name);
       assert.equal(previews[0][1], name);
       if (name !== "Custom") assert.doesNotMatch(selected, /type="color"/);
+      // Dark mode only where mod.json's dark.when has the theme: not for DJI, which has one look
+      if ([manifest.config!.dark!.when!.palette].flat().includes(name)) assert.match(selected, /id="themes-dark"/, name);
+      else assert.doesNotMatch(selected, /id="themes-dark"/, name);
       const palette = palettes[["Original", "Custom"].includes(name) ? "tinkerglass" : key(name)];
       for (const [css, role] of [["card", "card"], ["edge", "card_edge"], ["accent", "accent"], ["ink", "accent_ink"]]) {
         const hex = (palette[contract.theme.roles.indexOf(role)] & 0xffffff).toString(16).padStart(6, "0");
