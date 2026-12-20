@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include <assert.h>
 #include <dlfcn.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
 #include <stdarg.h>
@@ -10,11 +11,30 @@
 #include <string.h>
 #include <unistd.h>
 
+static int fail_sync, failed_fd = -1;
+
+static int fake_fsync(int fd) {
+    if (!fail_sync) return fsync(fd);
+    failed_fd = fd;
+    errno = ENOSPC;
+    return -1;
+}
+
+static int fake_unlink(const char *path) {
+    int rc = unlink(path);
+    if (fail_sync) errno = EIO;  /* cleanup need not preserve errno */
+    return rc;
+}
+
 static void *fake_dlsym(void *, const char *);
 static int fake_dladdr(const void *, Dl_info *);
 #define dlsym fake_dlsym
 #define dladdr fake_dladdr
+#define fsync fake_fsync
+#define unlink fake_unlink
 #include "../themes.c"
+#undef unlink
+#undef fsync
 #undef dlsym
 /* tg_sym keeps what it found: a symbol a case takes away must be looked up again. */
 static void forget_symbols(void) { tg_sym_state.count = 0; }
@@ -143,11 +163,18 @@ static int config(const char *mod, const char *key, char *out, int n) {
     return -1;
 }
 
+static char last_error[1024];
+
 static void log_message(char level, const char *component, const char *fmt, ...) {
     assert(!strcmp(component, "themes"));
-    if (level == TG_ERROR) errors++;
+    if (level == TG_ERROR) {
+        errors++;
+        va_list args;
+        va_start(args, fmt);
+        vsnprintf(last_error, sizeof last_error, fmt, args);
+        va_end(args);
+    }
     if (level == TG_WARN) warnings++;
-    (void)fmt;
 }
 
 static const tg_host host = {
@@ -553,6 +580,16 @@ int main(void) {
     assert(rmdir(pal_path) == 0);
     publish_palette(&host, dji, dji_style, dji_ext);
     assert(access(ext_path, F_OK) == 0 && access(pal_path, F_OK) == 0);
+    fail_sync = 1;
+    assert(install_file(&host, pal_path, "broken", 6) == -1 && errno == ENOSPC);
+    fail_sync = 0;
+    assert(failed_fd >= 0 && fcntl(failed_fd, F_GETFD) == -1 && errno == EBADF);
+    assert(errors == 9 && strstr(last_error, strerror(ENOSPC)));
+    char tmp[576];
+    snprintf(tmp, sizeof tmp, "%s.tmp.%d", pal_path, (int)getpid());
+    assert(access(tmp, F_OK) == -1 && errno == ENOENT);
+    choice = "DJI";
+    assert_palette_file(NULL);
     puts("theme hooks passed");
     return 0;
 }

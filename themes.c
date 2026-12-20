@@ -88,21 +88,24 @@ static int install_file(const tg_host *host, const char *path, const void *data,
     }
     const unsigned char *buf = data;
     size_t left = size;
+    int err = 0;
     while (left) {
         ssize_t w = write(fd, buf, left);
         if (w <= 0) {
             if (w < 0 && errno == EINTR) continue;
-            if (!w) errno = EIO;
-            close(fd); unlink(tmp);
-            TG_LOG(host, TG_ERROR, "cannot write %s: %s", path, strerror(errno));
-            return -1;
+            err = w ? errno : EIO;
+            break;
         }
         buf += w;
         left -= (size_t)w;
     }
-    if (fsync(fd) < 0 || close(fd) < 0 || rename(tmp, path) < 0) {
+    if (!err && fsync(fd) < 0) err = errno;
+    if (close(fd) < 0 && !err) err = errno;
+    if (!err && rename(tmp, path) < 0) err = errno;
+    if (err) {
         unlink(tmp);
-        TG_LOG(host, TG_ERROR, "cannot install %s: %s", path, strerror(errno));
+        TG_LOG(host, TG_ERROR, "cannot install %s: %s", path, strerror(err));
+        errno = err;
         return -1;
     }
     return 0;
