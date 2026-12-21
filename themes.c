@@ -111,6 +111,12 @@ static int install_file(const tg_host *host, const char *path, const void *data,
     return 0;
 }
 
+static int remove_file(const tg_host *host, const char *path) {
+    if (unlink(path) == 0 || errno == ENOENT) return 0;
+    TG_LOG(host, TG_ERROR, "cannot remove %s: %s", path, strerror(errno));
+    return -1;
+}
+
 /* A palette without shapes goes out as a version 1 file, which every console that has palettes reads.
  * The layout and control looks go to a file of their own, written first, which only a console that has
  * them reads: the other consoles draw the palette and the style. */
@@ -123,9 +129,8 @@ static void publish_palette(const tg_host *host, const tg_palette *p, const tg_s
     snprintf(path, sizeof path, "%s/palette", dir);
     snprintf(ext_path, sizeof ext_path, "%s/style_ext", dir);
     if (!p) {
-        unlink(path);
-        unlink(ext_path);
         g_pub_valid = 0;
+        if (remove_file(host, path) == 0) remove_file(host, ext_path);
         return;
     }
     if (!style) style = &none;
@@ -144,18 +149,17 @@ static void publish_palette(const tg_host *host, const tg_palette *p, const tg_s
                                   .version = styled ? TG_PALETTE_VERSION_STYLED : TG_PALETTE_VERSION },
                         .style = *style };
     size_t size = styled ? sizeof f : sizeof f.head;
-    /* The style file names the palette file it goes with, so a reader that catches the two renames apart uses
-     * neither half. */
+    /* Readers ignore a sidecar that names a different palette. Keep the old one until its palette
+     * has been replaced, so a failed switch to a plain theme leaves the old pair intact. */
     if (extended) {
         uint64_t pair = tg_style_pair_hash(&f, size);
         tg_style_ext_file x = { .magic = TG_STYLE_EXT_MAGIC, .version = TG_STYLE_EXT_VERSION, .ext = *ext };
         x.ext.palette_hash_lo = (uint32_t)pair;
         x.ext.palette_hash_hi = (uint32_t)(pair >> 32);
         if (install_file(host, ext_path, &x, sizeof x) < 0) return;
-    } else {
-        unlink(ext_path);
     }
     if (install_file(host, path, &f, size) < 0) return;
+    if (!extended && remove_file(host, ext_path) < 0) return;
     g_pub_pal = *p;
     g_pub_style = *style;
     g_pub_ext = *ext;

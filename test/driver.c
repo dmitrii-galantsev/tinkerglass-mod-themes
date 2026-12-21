@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 static int fail_sync, failed_fd = -1;
+static const char *fail_remove;
 
 static int fake_fsync(int fd) {
     if (!fail_sync) return fsync(fd);
@@ -21,6 +22,10 @@ static int fake_fsync(int fd) {
 }
 
 static int fake_unlink(const char *path) {
+    if (fail_remove && !strcmp(path, fail_remove)) {
+        errno = EACCES;
+        return -1;
+    }
     int rc = unlink(path);
     if (fail_sync) errno = EIO;  /* cleanup need not preserve errno */
     return rc;
@@ -563,7 +568,6 @@ int main(void) {
     assert(!race_bad);
     assert(errors == 7);
 
-    /* a switch that fails between the two files caches nothing: choosing the last theme again writes both */
     char pal_path[512], ext_path[512];
     assert(host_path(TG_PATH_KIND_RUN, TG_PALETTE_FILE, pal_path, sizeof pal_path) > 0);
     assert(host_path(TG_PATH_KIND_RUN, TG_STYLE_EXT_FILE, ext_path, sizeof ext_path) > 0);
@@ -573,18 +577,45 @@ int main(void) {
     const tg_palette *ember = theme_console("Ember", 1, &ember_style, &ember_ext);
     assert(dji_ext && !ember_ext);
     publish_palette(&host, dji, dji_style, dji_ext);
-    assert(access(ext_path, F_OK) == 0);
-    assert(unlink(pal_path) == 0 && mkdir(pal_path, 0755) == 0);   /* rename onto a directory fails */
+    choice = "DJI";
+    fail_sync = 1;
     publish_palette(&host, ember, ember_style, ember_ext);
-    assert(errors == 8 && access(ext_path, F_OK) != 0);
-    assert(rmdir(pal_path) == 0);
+    fail_sync = 0;
+    assert(errors == 8 && !g_pub_valid);
+    assert_palette_file(NULL);
     publish_palette(&host, dji, dji_style, dji_ext);
-    assert(access(ext_path, F_OK) == 0 && access(pal_path, F_OK) == 0);
+    errors = 0;
+    fail_remove = ext_path;
+    publish_palette(&host, ember, ember_style, ember_ext);
+    assert(!g_pub_valid && errors == 1 && strstr(last_error, ext_path) && strstr(last_error, strerror(EACCES)));
+    assert(access(ext_path, F_OK) == 0);
+    fail_remove = NULL;
+    publish_palette(&host, ember, ember_style, ember_ext);
+    choice = "Ember";
+    assert_palette_file(ember);
+
+    publish_palette(&host, dji, dji_style, dji_ext);
+    choice = "DJI";
+    fail_remove = pal_path;
+    publish_palette(&host, NULL, NULL, NULL);
+    assert(!g_pub_valid && errors == 2 && strstr(last_error, pal_path));
+    assert_palette_file(NULL);
+    fail_remove = ext_path;
+    publish_palette(&host, NULL, NULL, NULL);
+    assert(!g_pub_valid && errors == 3 && strstr(last_error, ext_path));
+    assert(access(ext_path, F_OK) == 0);
+    fail_remove = NULL;
+    publish_palette(&host, NULL, NULL, NULL);
+    choice = "Original";
+    assert_palette_file(NULL);
+    assert(errors == 3);
+    publish_palette(&host, dji, dji_style, dji_ext);
+    failed_fd = -1;
     fail_sync = 1;
     assert(install_file(&host, pal_path, "broken", 6) == -1 && errno == ENOSPC);
     fail_sync = 0;
     assert(failed_fd >= 0 && fcntl(failed_fd, F_GETFD) == -1 && errno == EBADF);
-    assert(errors == 9 && strstr(last_error, strerror(ENOSPC)));
+    assert(errors == 4 && strstr(last_error, strerror(ENOSPC)));
     char tmp[576];
     snprintf(tmp, sizeof tmp, "%s.tmp.%d", pal_path, (int)getpid());
     assert(access(tmp, F_OK) == -1 && errno == ENOENT);
