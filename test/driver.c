@@ -21,8 +21,12 @@ static const char *choice = "Original";
 static const char *dark_mode = "1";
 static const char *missing;
 static int library, other, errors, warnings, args[4], loads, load_ok = 1;
-static bitmap stock = { .format = 1, .w = 3, .h = 2 };
-static uintptr_t resource_offset;
+static bitmap stock = { .magic = BMP_MAGIC, .format = 1, .w = 3, .h = 2 };
+static const char *stock_name;          /* the resource `stock` is the bitmap of; NULL: none of ours */
+static int split;                       /* the pictures have a library of their own (N3, 01.00.1500) */
+static bitmap unused = { .magic = BMP_MAGIC };
+static const void *stock_resource[2] = { NULL, &stock }, *unused_resource[2] = { NULL, &unused };
+static const void *stock_variant[1] = { stock_resource }, *unused_variant[1] = { unused_resource };
 static uint32_t fill_colors[4];
 static int pending_tasks, cleans, invalidations, cached;
 static uint32_t cached_pixels[2];
@@ -91,13 +95,16 @@ static void *fake_dlsym(void *handle, const char *name) {
     if (!strcmp(name, "EwCleanSurfaceCache")) return (void *)clean;
     if (!strcmp(name, "CoreGroup__InvalidateArea")) return (void *)invalidate;
     if (!strcmp(name, "DuThemeTheme_GetColor")) return &library;
+    for (size_t i = 0; i < sizeof BACKGROUNDS / sizeof BACKGROUNDS[0]; i++)
+        if (!strcmp(name, BACKGROUNDS[i].name))
+            return stock_name && !strcmp(name, stock_name) ? stock_variant : unused_variant;
     assert(0);
     return NULL;
 }
 
 static int fake_dladdr(const void *p, Dl_info *info) {
-    info->dli_fbase = p == &library || p == &stock
-        ? (void *)((uintptr_t)&stock - resource_offset) : &other;
+    const int picture = p == &stock || p == &unused;
+    info->dli_fbase = p == &library || (picture && !split) ? (void *)&library : picture ? (void *)&unused : (void *)&other;
     return 1;
 }
 
@@ -272,7 +279,9 @@ int main(void) {
         stock.format = 1;
 
         for (size_t j = 0; j < sizeof BACKGROUNDS / sizeof BACKGROUNDS[0]; j++) {
-            resource_offset = BACKGROUNDS[j].offset;
+            stock_name = BACKGROUNDS[j].name;
+            split = i & 1;
+            forget_symbols();
             assert(tg_mod_init(&host) == 0);
             unsigned opacity = BACKGROUNDS[j].opacity;
             uint32_t base = j ? 0 : TG_THEME_STOCK_BACKGROUND;
@@ -312,13 +321,16 @@ int main(void) {
                 } else assert(border[2] == middle && border[4] == faded);
             }
         }
-        resource_offset = 0;
+        stock_name = NULL;
+        split = 0;
+        forget_symbols();
         assert(tg_mod_init(&host) == 0);
     }
 
     stock.w = 2;
     stock.h = 1;
-    resource_offset = TG_THEME_STOCK_MENU_BACKGROUND_OFFSET;
+    stock_name = "DuThemedControlsCommonBackground";
+    forget_symbols();
     choice = "Original";
     assert(tg_mod_init(&host) == 0);
     assert_palette_file(NULL);
@@ -419,6 +431,10 @@ int main(void) {
     assert(warnings == before_warnings + 1);
     write_custom_conf(NULL);
     choice = "Ember";
+    forget_symbols();
+    missing = "DuImageFocusMask";       /* one picture less: a warning, the theme still applies */
+    before_warnings = warnings;
+    assert(tg_mod_init(&host) == 0 && warnings == before_warnings + 1 && g_backgrounds[0] == &stock && !g_backgrounds[1]);
     forget_symbols();
     missing = "EwBmpLoadFrame";
     assert(tg_mod_init(&host) == -1);
