@@ -2,16 +2,29 @@
 #define _GNU_SOURCE
 #include <assert.h>
 #include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+static int fail_sync, failed_fd;
+static int fake_fsync(int fd) {
+    if (!fail_sync) return fsync(fd);
+    failed_fd = fd;
+    errno = ENOSPC;
+    return -1;
+}
 
 static void *fake_dlsym(void *, const char *);
 static int fake_dladdr(const void *, Dl_info *);
 #define dlsym fake_dlsym
 #define dladdr fake_dladdr
+#define fsync fake_fsync
 #include "../themes.c"
+#undef fsync
 #undef dlsym
 /* tg_sym keeps what it found: a symbol a case takes away must be looked up again. */
 static void forget_symbols(void) { tg_sym_state.count = 0; }
@@ -222,7 +235,7 @@ int main(void) {
         choice = THEME_NAMES[i];
         assert(tg_mod_init(&host) == 0);
         const tg_palette *p = g_palette;
-        assert_palette_file(p);
+        assert_palette_file(p ? p : theme_palette(choice));
         if (!strcmp(choice, "Custom")) assert(!memcmp(p, &THEME_PALETTES[0], sizeof *p));
         uint32_t accent = p ? p->color[TG_PAL_ACCENT] : TG_THEME_STOCK_ACCENT;
         const ew_rect clip = { -3, 4, 200, 300 }, area = { 1, 2, 100, 150 };
@@ -342,8 +355,8 @@ int main(void) {
         assert(g_palette == previous && cached);
         pending_tasks = 3;
         int before = cleans;
-        const tg_palette *next = !strcmp(choice, "Custom") ? &g_custom : theme_palette(choice);
-        assert_palette_file(!strcmp(choice, "Custom") ? &g_wanted.custom : next);
+        const tg_palette *next = !strcmp(choice, "Custom") ? &g_custom : theme_stock(choice);
+        assert_palette_file(!strcmp(choice, "Custom") ? &g_wanted.custom : theme_palette(choice));
         assert(CoreRoot__DoesNeedUpdate(&library) >= 0);
         assert(cleans == before + (previous != next));
         if (previous != next) assert(!cached && !pending_tasks);
@@ -371,6 +384,25 @@ int main(void) {
     choice = "Ember";
     tg_mod_changed(TG_CHANGED_CONFIG);
     assert_palette_file(&THEME_LIGHT[THEME_EMBER]);
+    /* a file that cannot be written leaves the published one and no open descriptor; the next choice tries again */
+    int before_failure = errors;
+    fail_sync = 1;
+    choice = "DJI";
+    tg_mod_changed(TG_CHANGED_CONFIG);
+    fail_sync = 0;
+    assert(errors == before_failure + 1 && fcntl(failed_fd, F_GETFD) == -1);
+    errors = before_failure;
+    choice = "Ember";
+    assert_palette_file(&THEME_LIGHT[THEME_EMBER]);
+    /* DJI: the console gets the look, DJI's own menus stay stock */
+    choice = "DJI";
+    tg_mod_changed(TG_CHANGED_CONFIG);
+    CoreRoot__DoesNeedUpdate(&library);
+    assert(!g_palette);
+    assert_palette_file(&THEME_LIGHT[THEME_DJI]);
+    assert(theme_console(choice, 1, &shapes) == theme_palette(choice) && shapes->flags == TG_STYLE_PANELS);
+    choice = "Ember";
+    tg_mod_changed(TG_CHANGED_CONFIG);
     assert(!theme_console("Original", 0, &shapes) && !shapes);
     assert(theme_console("Windows 7", 1, &shapes) == &THEME_GLASS_WINDOWS_7 && shapes->modal >> 24 == 0xff);
     assert(theme_palette("Windows 7")->color[TG_PAL_CARD] >> 24 == 0xff && THEME_GLASS_WINDOWS_7.color[TG_PAL_CARD] >> 24 < 0xff);

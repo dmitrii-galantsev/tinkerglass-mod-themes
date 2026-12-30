@@ -97,7 +97,7 @@ static void publish_palette(const tg_host *host, const tg_palette *p, const tg_s
     if (host->path(TG_PATH_KIND_RUN, "ui", dir, sizeof dir) < 0) return;
     snprintf(path, sizeof path, "%s/palette", dir);
     if (!p) {
-        unlink(path);
+        if (unlink(path) < 0 && errno != ENOENT) TG_LOG(host, TG_ERROR, "cannot remove %s: %s", path, strerror(errno));
         g_pub_valid = 0;
         return;
     }
@@ -124,16 +124,19 @@ static void publish_palette(const tg_host *host, const tg_palette *p, const tg_s
         ssize_t w = write(fd, buf, left);
         if (w < 0) {
             if (errno == EINTR) continue;
-            close(fd); unlink(tmp);
             TG_LOG(host, TG_ERROR, "cannot write %s: %s", path, strerror(errno));
+            close(fd); unlink(tmp);
             return;
         }
         buf += w;
         left -= (size_t)w;
     }
-    if (fsync(fd) < 0 || close(fd) < 0 || rename(tmp, path) < 0) {
+    int err = fsync(fd) < 0 ? errno : 0;
+    if (close(fd) < 0 && !err) err = errno;
+    if (!err && rename(tmp, path) < 0) err = errno;
+    if (err) {
         unlink(tmp);
-        TG_LOG(host, TG_ERROR, "cannot install %s: %s", path, strerror(errno));
+        TG_LOG(host, TG_ERROR, "cannot install %s: %s", path, strerror(err));
         return;
     }
     g_pub_pal = *p;
@@ -257,7 +260,7 @@ int CoreRoot__DoesNeedUpdate(void *root) {
             while (g_flush(NULL)) {}
             /* Only this UI thread mutates active colors, with old graphics tasks drained. */
             if (custom) g_custom = choice.custom;
-            __atomic_store_n(&g_palette, custom ? &g_custom : theme_palette(THEME_NAMES[choice.index]), __ATOMIC_RELEASE);
+            __atomic_store_n(&g_palette, custom ? &g_custom : theme_stock(THEME_NAMES[choice.index]), __ATOMIC_RELEASE);
             int discarded = g_clean();
             g_invalidate(root, (ew_rect){ 0, 0, TG_SCREEN_W, TG_SCREEN_H });
             g_applied = choice.index;
@@ -390,7 +393,7 @@ int tg_mod_init(const tg_host *host) {
     pthread_mutex_unlock(&g_choice_lock);
     g_custom = choice.custom;
     const tg_palette *initial = !strcmp(THEME_NAMES[choice.index], "Custom") ? &g_custom
-                                : theme_palette(THEME_NAMES[choice.index]);
+                                : theme_stock(THEME_NAMES[choice.index]);
     __atomic_store_n(&g_palette, initial, __ATOMIC_RELEASE);
     publish_choice(host, &choice);
     __atomic_store_n(&g_ready, 1, __ATOMIC_RELEASE);

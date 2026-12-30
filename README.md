@@ -23,6 +23,7 @@ menu):
 | Hannah Montana Linux | Pink | Purple-black, pink and purple title band |
 | Bebian | Purple | Dark grey, purple title band |
 | Ubuntu | Orange (`#E95420`) | Aubergine |
+| DJI | Yellow (`#FFCC00`) | The look of DJI's own menus: two dark grey panels, a yellow focus ring, green switches, icons over the tabs |
 | Custom | Configurable | Configurable |
 
 The Windows looks and TempleOS also change the console's shapes: a title band behind headings, check
@@ -30,7 +31,10 @@ boxes for switches and trackbars for sliders. Hannah Montana Linux and Bebian ha
 The card of Windows 7 is translucent, so the goggles' own UI shows through the console.
 DJI's menus get the colors of a look, not its shapes.
 
-**Dark mode** (on by default) is for every theme but Original and Custom. Off, the console uses
+DJI's menus stay as they are under **DJI**. Its colors and sizes are read off screenshots of them; nothing of
+DJI's firmware is in it.
+
+**Dark mode** (on by default) is for every theme but Original, DJI and Custom. Off, the console uses
 the theme's light variant; for a Windows look or TempleOS that is its original light appearance. DJI's
 menus keep the dark palette in both modes, because their text stays white.
 
@@ -48,9 +52,7 @@ protected readable surfaces and inks.
 ## Add a theme
 
 1. Add its name to `theme.names` in [contract.json](contract.json) and to `palette.options` and
-   `dark.when` in [mod.json](mod.json). A setting holds at most 16 choices and the list is full:
-   replace a theme, or raise the platform's limit first (`contract/mod.schema.json`, `MAX_OPTS` in
-   `core.settings`, `Field.options` in `device/core/link/nanopb.options`).
+   `dark.when` in [mod.json](mod.json). A setting holds at most 24 choices; 17 are taken.
 2. Add its 16 colors to `theme` (opaque but for `line`: DJI's menus use them too; a translucent
    console palette goes into `theme_console`) and its light variant to `theme_light`, under the name in lower
    case with `_` for other characters. Values are `0xAARRGGBB` as decimal numbers, in `roles` order.
