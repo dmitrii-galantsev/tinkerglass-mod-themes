@@ -1,5 +1,5 @@
 {
-  "$comment": "Named palettes, straight-alpha AARRGGBB in roles order. Original leaves both renderers unchanged. A palette's key is its name in lower case with _ for other characters. theme_console holds the dark palette of the console where it differs from the one that the DJI menus get (a translucent one: the menus need opaque colors). theme_light holds the light variant of each palette (Dark mode off, console only); theme_style and theme_light_style hold tg_style values in style_fields order for the palettes that change shapes. theme_ext and theme_light_ext hold tg_style_ext values in ext_fields order (layout and control looks; the palette hash is filled in when published) for the palettes that have them. DJI's colors and sizes are read off screenshots of DJI's menus, and DJI's menus keep their own colors under it. Stock RGB values exclude external images. The menu's and the selection's background bitmaps are found by their resource names in DJI's UI (themes.c). Their interior opacity is normalized to match the console's opaque surfaces while retaining edge coverage.",
+  "$comment": "Named palettes, straight-alpha AARRGGBB in roles order. Original leaves both renderers unchanged. A palette's key is its name in lower case with _ for other characters. theme_console holds the dark palette of the console where it differs from the one that the DJI menus get (a translucent one: the menus need opaque colors). theme_light holds the light variant of each palette (Dark mode off, console only); theme_style and theme_light_style hold tg_style values in style_fields order for the palettes that change shapes. DJI's colors and sizes are read off screenshots of DJI's menus, and DJI's menus keep their own colors under it. Stock RGB values exclude external images. The menu's and the selection's background bitmaps are found by their resource names in DJI's UI (themes.c). Their interior opacity is normalized to match the console's opaque surfaces while retaining edge coverage.",
   "theme": {
     "names": [
       "Original",
@@ -51,22 +51,6 @@
       "check",
       "thumb",
       "modal"
-    ],
-    "ext_fields": [
-      "flags",
-      "ring",
-      "row_h",
-      "row_gap",
-      "rail_w",
-      "tab_h",
-      "tab_gap",
-      "switch_off",
-      "switch_on",
-      "switch_knob",
-      "font",
-      "head_h",
-      "palette_hash_lo",
-      "palette_hash_hi"
     ],
     "tinkerglass": [
       4278520331,
@@ -731,17 +715,17 @@
       0
     ],
     "dji": [
-      0,
+      8,
       90,
       0,
       0,
       0,
       0,
       0,
+      4280229664,
       0,
-      0,
-      0,
-      0,
+      4278251147,
+      4294967295,
       0
     ]
   },
@@ -845,53 +829,17 @@
       0
     ],
     "dji": [
-      0,
+      8,
       90,
       0,
       0,
       0,
       0,
       0,
-      0,
-      0,
-      0,
-      0,
-      0
-    ]
-  },
-  "theme_ext": {
-    "dji": [
-      63,
-      4,
-      106,
-      0,
-      244,
-      152,
-      16,
       4280229664,
+      0,
       4278251147,
       4294967295,
-      1,
-      78,
-      0,
-      0
-    ]
-  },
-  "theme_light_ext": {
-    "dji": [
-      63,
-      4,
-      106,
-      0,
-      244,
-      152,
-      16,
-      4280229664,
-      4278251147,
-      4294967295,
-      1,
-      78,
-      0,
       0
     ]
   },

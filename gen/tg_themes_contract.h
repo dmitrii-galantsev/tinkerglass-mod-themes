@@ -8,8 +8,6 @@
 #define TG_THEME_ROLES { "bg_bottom", "line", "text", "muted", "accent", "accent_ink", "mark_end", "off", "card", "card_edge", "rail", "rail_row", "tile", "selection", "chip", "deep" }
 #define TG_THEME_STYLE_FIELDS_COUNT 12
 #define TG_THEME_STYLE_FIELDS { "flags", "square", "bevel_light", "bevel_dark", "title_from", "title_to", "title_text", "field", "field_edge", "check", "thumb", "modal" }
-#define TG_THEME_EXT_FIELDS_COUNT 14
-#define TG_THEME_EXT_FIELDS { "flags", "ring", "row_h", "row_gap", "rail_w", "tab_h", "tab_gap", "switch_off", "switch_on", "switch_knob", "font", "head_h", "palette_hash_lo", "palette_hash_hi" }
 #define TG_THEME_TINKERGLASS_COUNT 16
 #define TG_THEME_TINKERGLASS { 4278520331, 822083583, 4293456369, 4288918967, 4284470468, 4278592288, 4284134640, 4282010446, 4278915861, 4280172349, 4278784275, 4279246112, 4279378470, 4279906099, 4280036656, 4279384629 }
 #define TG_THEME_EMBER_COUNT 16
@@ -90,7 +88,7 @@
 #define TG_THEME_STYLE_BEBIAN_COUNT 12
 #define TG_THEME_STYLE_BEBIAN { 0, 0, 0, 0, 4286193632, 4290006527, 4294967295, 0, 0, 0, 0, 0 }
 #define TG_THEME_STYLE_DJI_COUNT 12
-#define TG_THEME_STYLE_DJI { 0, 90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+#define TG_THEME_STYLE_DJI { 8, 90, 0, 0, 0, 0, 0, 4280229664, 0, 4278251147, 4294967295, 0 }
 
 #define TG_THEME_LIGHT_STYLE_WINDOWS_98_COUNT 12
 #define TG_THEME_LIGHT_STYLE_WINDOWS_98 { 7, 100, 4294967295, 4282400832, 4278190208, 4279272656, 4294967295, 4294967295, 4286611584, 4278190080, 4290822336, 0 }
@@ -107,13 +105,7 @@
 #define TG_THEME_LIGHT_STYLE_BEBIAN_COUNT 12
 #define TG_THEME_LIGHT_STYLE_BEBIAN { 0, 0, 0, 0, 4286193632, 4290006527, 4294967295, 0, 0, 0, 0, 0 }
 #define TG_THEME_LIGHT_STYLE_DJI_COUNT 12
-#define TG_THEME_LIGHT_STYLE_DJI { 0, 90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
-
-#define TG_THEME_EXT_DJI_COUNT 14
-#define TG_THEME_EXT_DJI { 63, 4, 106, 0, 244, 152, 16, 4280229664, 4278251147, 4294967295, 1, 78, 0, 0 }
-
-#define TG_THEME_LIGHT_EXT_DJI_COUNT 14
-#define TG_THEME_LIGHT_EXT_DJI { 63, 4, 106, 0, 244, 152, 16, 4280229664, 4278251147, 4294967295, 1, 78, 0, 0 }
+#define TG_THEME_LIGHT_STYLE_DJI { 8, 90, 0, 0, 0, 0, 0, 4280229664, 0, 4278251147, 4294967295, 0 }
 
 #define TG_THEME_STOCK_MENU_BACKGROUND_FILL 4061468440
 #define TG_THEME_STOCK_MENU_BACKGROUND_BORDER 4098049350
