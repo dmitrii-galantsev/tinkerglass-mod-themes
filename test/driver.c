@@ -2,16 +2,39 @@
 #define _GNU_SOURCE
 #include <assert.h>
 #include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+static int fail_sync, fail_remove, failed_fd = -1;
+
+static int fake_fsync(int fd) {
+    if (!fail_sync) return fsync(fd);
+    failed_fd = fd;
+    errno = ENOSPC;
+    return -1;
+}
+
+static int fake_unlink(const char *path) {
+    if (fail_remove) { errno = EACCES; return -1; }
+    int rc = unlink(path);
+    if (fail_sync) errno = EIO;  /* cleanup need not preserve errno */
+    return rc;
+}
 
 static void *fake_dlsym(void *, const char *);
 static int fake_dladdr(const void *, Dl_info *);
 #define dlsym fake_dlsym
 #define dladdr fake_dladdr
+#define fsync fake_fsync
+#define unlink fake_unlink
 #include "../themes.c"
+#undef unlink
+#undef fsync
 #undef dlsym
 /* tg_sym keeps what it found: a symbol a case takes away must be looked up again. */
 static void forget_symbols(void) { tg_sym_state.count = 0; }
@@ -147,11 +170,18 @@ static int config(const char *mod, const char *key, char *out, int n) {
     return -1;
 }
 
+static char last_error[1024];
+
 static void log_message(char level, const char *component, const char *fmt, ...) {
     assert(!strcmp(component, "themes"));
-    if (level == TG_ERROR) errors++;
+    if (level == TG_ERROR) {
+        errors++;
+        va_list args;
+        va_start(args, fmt);
+        vsnprintf(last_error, sizeof last_error, fmt, args);
+        va_end(args);
+    }
     if (level == TG_WARN) warnings++;
-    (void)fmt;
 }
 
 static const tg_host host = {
@@ -446,6 +476,28 @@ int main(void) {
         assert(tg_mod_init(&host) == -1);
     }
     assert(errors == 7);
+
+    /* a write or a removal that fails leaves the published file, leaks no descriptor and
+     * says why; the next choice tries again */
+    choice = "Ember";
+    publish_palette(&host, theme_palette("Ember"), NULL);
+    fail_sync = 1;
+    publish_palette(&host, theme_palette("Ocean"), NULL);
+    fail_sync = 0;
+    assert(errors == 8 && strstr(last_error, strerror(ENOSPC)));
+    assert(failed_fd >= 0 && fcntl(failed_fd, F_GETFD) == -1 && errno == EBADF);
+    assert_palette_file(theme_palette("Ember"));
+    publish_palette(&host, theme_palette("Ocean"), NULL);
+    choice = "Ocean";
+    assert_palette_file(theme_palette("Ocean"));
+    fail_remove = 1;
+    publish_palette(&host, NULL, NULL);
+    fail_remove = 0;
+    assert(errors == 9 && strstr(last_error, "cannot remove") && strstr(last_error, strerror(EACCES)));
+    assert_palette_file(theme_palette("Ocean"));
+    publish_palette(&host, NULL, NULL);
+    assert_palette_file(NULL);
+    assert(errors == 9);
     puts("theme hooks passed");
     return 0;
 }

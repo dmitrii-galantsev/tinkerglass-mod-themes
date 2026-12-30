@@ -89,15 +89,53 @@ static int stock_bitmap(const bitmap *res) {
            (info.dli_fbase == g_ui_base || (g_res_base && info.dli_fbase == g_res_base));
 }
 
+static int install_file(const tg_host *host, const char *path, const void *data, size_t size) {
+    char tmp[576];
+    snprintf(tmp, sizeof tmp, "%s.tmp.%d", path, (int)getpid());
+    int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    if (fd < 0) {
+        TG_LOG(host, TG_ERROR, "cannot write %s: %s", path, strerror(errno));
+        return -1;
+    }
+    const unsigned char *buf = data;
+    size_t left = size;
+    int err = 0;
+    while (left) {
+        ssize_t w = write(fd, buf, left);
+        if (w <= 0) {
+            if (w < 0 && errno == EINTR) continue;
+            err = w ? errno : EIO;
+            break;
+        }
+        buf += w;
+        left -= (size_t)w;
+    }
+    if (!err && fsync(fd) < 0) err = errno;
+    if (close(fd) < 0 && !err) err = errno;
+    if (!err && rename(tmp, path) < 0) err = errno;
+    if (err) {
+        unlink(tmp);
+        TG_LOG(host, TG_ERROR, "cannot install %s: %s", path, strerror(err));
+        errno = err;
+        return -1;
+    }
+    return 0;
+}
+
+static void remove_file(const tg_host *host, const char *path) {
+    if (unlink(path) == 0 || errno == ENOENT) return;
+    TG_LOG(host, TG_ERROR, "cannot remove %s: %s", path, strerror(errno));
+}
+
 /* A palette without shapes goes out as a version 1 file, which every console that has palettes reads. */
 static void publish_palette(const tg_host *host, const tg_palette *p, const tg_style *style) {
     static const tg_style none;
     if (!host || !host->path) return;
-    char dir[512], path[544], tmp[576];
+    char dir[512], path[544];
     if (host->path(TG_PATH_KIND_RUN, "ui", dir, sizeof dir) < 0) return;
     snprintf(path, sizeof path, "%s/palette", dir);
     if (!p) {
-        unlink(path);
+        remove_file(host, path);
         g_pub_valid = 0;
         return;
     }
@@ -112,30 +150,7 @@ static void publish_palette(const tg_host *host, const tg_palette *p, const tg_s
     tg_style_file f = { .head = { .magic = TG_PALETTE_MAGIC, .palette = *p,
                                   .version = styled ? TG_PALETTE_VERSION_STYLED : TG_PALETTE_VERSION },
                         .style = *style };
-    snprintf(tmp, sizeof tmp, "%s.tmp.%d", path, (int)getpid());
-    int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-    if (fd < 0) {
-        TG_LOG(host, TG_ERROR, "cannot write %s: %s", path, strerror(errno));
-        return;
-    }
-    const unsigned char *buf = (const unsigned char *)&f;
-    size_t left = styled ? sizeof f : sizeof f.head;
-    while (left) {
-        ssize_t w = write(fd, buf, left);
-        if (w < 0) {
-            if (errno == EINTR) continue;
-            close(fd); unlink(tmp);
-            TG_LOG(host, TG_ERROR, "cannot write %s: %s", path, strerror(errno));
-            return;
-        }
-        buf += w;
-        left -= (size_t)w;
-    }
-    if (fsync(fd) < 0 || close(fd) < 0 || rename(tmp, path) < 0) {
-        unlink(tmp);
-        TG_LOG(host, TG_ERROR, "cannot install %s: %s", path, strerror(errno));
-        return;
-    }
+    if (install_file(host, path, &f, styled ? sizeof f : sizeof f.head) < 0) return;
     g_pub_pal = *p;
     g_pub_style = *style;
     g_pub_valid = 1;
