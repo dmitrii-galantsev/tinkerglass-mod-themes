@@ -37,7 +37,7 @@ static fill_fn g_fill;
 static frame_fn g_frame;
 static clut_fn g_clut;
 static const tg_palette *g_palette;
-static void *g_ui_base;
+static void *g_ui_base, *g_res_base;    /* the UI library, and the one with its pictures: apart on the N3's 01.00.1500 */
 static const tg_host *H;
 static update_fn g_update;
 static flush_fn g_flush;
@@ -53,10 +53,12 @@ static tg_palette g_pub_pal;
 static tg_style g_pub_style;
 static tg_style_ext g_pub_ext;
 
-static const struct { uintptr_t offset; int role; unsigned opacity; } BACKGROUNDS[] = {
-    { TG_THEME_STOCK_MENU_BACKGROUND_OFFSET, TG_PAL_CARD, TG_THEME_STOCK_MENU_BACKGROUND_FILL >> 24 },
-    { TG_THEME_STOCK_SELECTION_BACKGROUND_OFFSET, TG_PAL_SELECTION, TG_THEME_STOCK_SELECTION_BACKGROUND_OPACITY },
+#define BMP_MAGIC 0x626d7064u          /* "dpmb" */
+static const struct { const char *name; int role; unsigned opacity; } BACKGROUNDS[] = {
+    { "DuThemedControlsCommonBackground", TG_PAL_CARD, TG_THEME_STOCK_MENU_BACKGROUND_FILL >> 24 },
+    { "DuImageFocusMask", TG_PAL_SELECTION, TG_THEME_STOCK_SELECTION_BACKGROUND_OPACITY },
 };
+static const bitmap *g_backgrounds[sizeof BACKGROUNDS / sizeof BACKGROUNDS[0]];
 
 /* The definition after ours. tg_sym_next also finds the Goggles N3's UI library, which dji_glasses
  * loads RTLD_LOCAL. Its anchor must lie in this library: the address of one of our exported hooks
@@ -73,9 +75,19 @@ static void *required_symbol(const char *name) {
     return fn;
 }
 
+/* The bitmap of one of DJI's resources: its symbol is a variant, whose first word points at the
+ * resource, whose second word points at the bitmap (the same on both goggles' firmwares). */
+static const bitmap *resource_bitmap(const char *name) {
+    const void *const *variant = tg_sym(name);
+    const void *const *resource = variant ? *variant : NULL;
+    const bitmap *res = resource ? resource[1] : NULL;
+    return res && res->magic == BMP_MAGIC ? res : NULL;
+}
+
 static int stock_bitmap(const bitmap *res) {
     Dl_info info;
-    return g_ui_base && dladdr(res, &info) && info.dli_fbase == g_ui_base;
+    return g_ui_base && dladdr(res, &info) &&
+           (info.dli_fbase == g_ui_base || (g_res_base && info.dli_fbase == g_res_base));
 }
 
 static int install_file(const tg_host *host, const char *path, const void *data, size_t size) {
@@ -344,9 +356,8 @@ int EwBmpLoadFrame(const bitmap *res, int frame, surface *dst) {
     }
     int role = -1;
     unsigned opacity = 0;
-    uintptr_t offset = (uintptr_t)res - (uintptr_t)g_ui_base;
     for (size_t i = 0; i < sizeof BACKGROUNDS / sizeof BACKGROUNDS[0]; i++)
-        if (offset == BACKGROUNDS[i].offset) {
+        if (res == g_backgrounds[i]) {
             role = BACKGROUNDS[i].role;
             opacity = BACKGROUNDS[i].opacity;
             break;
@@ -405,6 +416,14 @@ int tg_mod_init(const tg_host *host) {
     g_invalidate = invalidate;
     H = host;
     g_ui_base = info.dli_fbase;
+    g_res_base = NULL;
+    for (size_t i = 0; i < sizeof BACKGROUNDS / sizeof BACKGROUNDS[0]; i++) {
+        g_backgrounds[i] = resource_bitmap(BACKGROUNDS[i].name);
+        if (!g_backgrounds[i])
+            TG_LOG(host, TG_WARN, "picture %s not found: it keeps DJI's opacity", BACKGROUNDS[i].name);
+        else if (dladdr(g_backgrounds[i], &info) && info.dli_fbase != g_ui_base)
+            g_res_base = info.dli_fbase;
+    }
     g_applied = choice.index;
     pthread_mutex_lock(&g_choice_lock);
     g_wanted = choice;
