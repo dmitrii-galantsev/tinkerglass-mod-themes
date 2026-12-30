@@ -39,14 +39,14 @@ test("manifest validates with live palette config and custom.conf data slot", as
   const manifest = validateManifest(manifestJson);
   assert.equal(manifest.schema, 3);
   assert.equal(manifest.sdk, "^1.6.0");
-  assert.equal(manifest.requires?.["core.settings"], "^1.5.0");
+  assert.equal(manifest.requires?.["core.settings"], "^1.12.0");
   assert.equal(manifest.default, false);
   const config = manifest.config!;
   assert.deepEqual(config.palette.options, contract.theme.names);
   assert.equal(config.palette.default, "Tinkerglass");
   assert.equal(needsReload(manifest, ["palette", "dark"]), false);
   assert.equal(config.dark.default, true);
-  assert.deepEqual(config.dark.when, { palette: contract.theme.names.filter((n) => n !== "Original" && n !== "Custom") });
+  assert.deepEqual(config.dark.when, { palette: contract.theme.names.filter((n) => !["Original", "DJI", "Custom"].includes(n)) });
   assert.equal(manifest.data?.custom.file, "custom.conf");
   const lines = settingsText([{ id: manifest.id, manifest, files: [] } as never]);
   assert.match(lines, /^live\tthemes\tpalette$/m);
@@ -135,6 +135,7 @@ test("standalone panel renders active theme preview, selector, and conditional C
       assert.equal(previews.length, 1, name);
       assert.equal(previews[0][1], name);
       if (name !== "Custom") assert.doesNotMatch(selected, /type="color"/);
+      assert.equal(/id="themes-dark"/.test(selected), [manifest.config!.dark!.when!.palette].flat().includes(name), `${name}: Dark mode`);
       const palette = palettes[["Original", "Custom"].includes(name) ? "tinkerglass" : key(name)];
       for (const [css, role] of [["card", "card"], ["edge", "card_edge"], ["accent", "accent"], ["ink", "accent_ink"]]) {
         const hex = (palette[contract.theme.roles.indexOf(role)] & 0xffffff).toString(16).padStart(6, "0");
