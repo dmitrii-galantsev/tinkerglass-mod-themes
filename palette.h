@@ -12,7 +12,7 @@ static const char *const THEME_ROLES[] = TG_THEME_ROLES;
 #define THEMES(X) \
     X(TINKERGLASS) X(EMBER) X(OCEAN) X(VIOLET) X(JOSHUA) X(NEON) \
     X(WINDOWS_98) X(XP_CLASSIC) X(WINDOWS_XP) X(WINDOWS_7) X(TEMPLEOS) \
-    X(HANNAH_MONTANA_LINUX) X(BEBIAN) X(UBUNTU)
+    X(HANNAH_MONTANA_LINUX) X(BEBIAN) X(UBUNTU) X(DJI)
 #define X(k) THEME_##k,
 enum { THEMES(X) THEME_COUNT };
 #undef X
@@ -20,12 +20,14 @@ enum { THEMES(X) THEME_COUNT };
 static const tg_palette THEME_PALETTES[] = { THEMES(X) };
 #undef X
 /* Dark mode off: the console's palette. DJI's menus keep the dark one, because their text stays white. */
+#define TG_THEME_LIGHT_DJI TG_THEME_DJI   /* one look, without a light variant */
 #define X(k) { .color = TG_THEME_LIGHT_##k },
 static const tg_palette THEME_LIGHT[] = { THEMES(X) };
 #undef X
 /* The console's dark palette where it is translucent; DJI's menus need the opaque one. */
 static const tg_palette THEME_GLASS_WINDOWS_7 = { .color = TG_THEME_CONSOLE_WINDOWS_7 };
 static const tg_style THEME_STYLE[THEME_COUNT] = {
+    [THEME_DJI] = TG_THEME_STYLE_DJI,
     [THEME_WINDOWS_98] = TG_THEME_STYLE_WINDOWS_98, [THEME_XP_CLASSIC] = TG_THEME_STYLE_XP_CLASSIC,
     [THEME_WINDOWS_XP] = TG_THEME_STYLE_WINDOWS_XP, [THEME_WINDOWS_7] = TG_THEME_STYLE_WINDOWS_7,
     [THEME_TEMPLEOS] = TG_THEME_STYLE_TEMPLEOS,
@@ -33,6 +35,7 @@ static const tg_style THEME_STYLE[THEME_COUNT] = {
     [THEME_BEBIAN] = TG_THEME_STYLE_BEBIAN,
 };
 static const tg_style THEME_LIGHT_STYLE[THEME_COUNT] = {
+    [THEME_DJI] = TG_THEME_STYLE_DJI,
     [THEME_WINDOWS_98] = TG_THEME_LIGHT_STYLE_WINDOWS_98, [THEME_XP_CLASSIC] = TG_THEME_LIGHT_STYLE_XP_CLASSIC,
     [THEME_WINDOWS_XP] = TG_THEME_LIGHT_STYLE_WINDOWS_XP, [THEME_WINDOWS_7] = TG_THEME_LIGHT_STYLE_WINDOWS_7,
     [THEME_TEMPLEOS] = TG_THEME_LIGHT_STYLE_TEMPLEOS,
@@ -59,6 +62,11 @@ static inline const tg_palette *theme_palette(const char *name) {
         for (size_t i = 1; i <= sizeof THEME_PALETTES / sizeof THEME_PALETTES[0]; i++)
             if (!strcmp(name, THEME_NAMES[i])) return &THEME_PALETTES[i - 1];
     return NULL;
+}
+
+/* What recolors DJI's menus. The DJI theme is their own look: they stay as they are. */
+static inline const tg_palette *theme_stock(const char *name) {
+    return name && !strcmp(name, "DJI") ? NULL : theme_palette(name);
 }
 
 /* What the console gets for a named palette: its light variant while dark mode is off, and in
