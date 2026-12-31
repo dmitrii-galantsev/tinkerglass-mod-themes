@@ -40,7 +40,7 @@
       "default": true,
       "live": true,
       "when": { "palette": ["Tinkerglass", "Ember", "Ocean", "Violet", "Joshua", "Neon", "Windows 98", "XP Classic", "Windows XP", "Windows 7", "TempleOS", "Hannah Montana Linux", "Bebian", "Ubuntu"] },
-      "help": "Off: the console uses the light variant of the theme. DJI's menus keep the dark one, because their text stays white."
+      "help": "Off: the console uses the light variant of the theme. When DJI's menus are colored, they keep the dark one, because their text stays white."
     },
     "dji_menus": {
       "type": "bool",

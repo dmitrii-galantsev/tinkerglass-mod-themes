@@ -176,7 +176,7 @@
       {/each}
     </div>
     {#if hasMenus && !menus}<span class="small muted">DJI's menus keep their own colors.</span>{/if}
-    {#if hasDark && !dark}<span class="small muted">Light console; DJI menus keep the dark palette.</span>{/if}
+    {#if hasDark && !dark}<span class="small muted">Light console{menus ? "; DJI's menus keep the dark palette" : ""}.</span>{/if}
   </article>
 
   <div class="field">

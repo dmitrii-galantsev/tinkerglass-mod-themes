@@ -45,7 +45,7 @@ version afterwards comes with Color DJI's menus off when 0.5.1 is installed agai
 
 **Dark mode** (on by default) is for every theme but DJI and Custom. Off, the console uses
 the theme's light variant; for a Windows look or TempleOS that is its original light appearance. DJI's
-menus keep the dark palette in both modes, because their text stays white.
+menus, when colored, keep the dark palette in both modes, because their text stays white.
 
 The web panel previews the active palette, switches themes, Dark mode and Color DJI's menus, and exposes color
 pickers for all 16 palette roles when **Custom** is chosen (stored in
