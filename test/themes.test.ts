@@ -39,14 +39,14 @@ test("manifest validates with live palette config and custom.conf data slot", as
   const manifest = validateManifest(manifestJson);
   assert.equal(manifest.schema, 3);
   assert.equal(manifest.sdk, "^1.6.0");
-  assert.equal(manifest.requires?.["core.settings"], "^1.5.0");
+  assert.equal(manifest.requires?.["core.settings"], "^1.10.0");
   assert.equal(manifest.default, false);
   const config = manifest.config!;
   assert.deepEqual(config.palette.options, contract.theme.names);
   assert.equal(config.palette.default, "Tinkerglass");
   assert.equal(needsReload(manifest, ["palette", "dark"]), false);
   assert.equal(config.dark.default, true);
-  assert.deepEqual(config.dark.when, { palette: contract.theme.names.filter((n) => n !== "Original" && n !== "Custom") });
+  assert.deepEqual(config.dark.when, { palette: contract.theme.names.filter((n) => !["Original", "DJI", "Custom"].includes(n)) });
   assert.equal(manifest.data?.custom.file, "custom.conf");
   const lines = settingsText([{ id: manifest.id, manifest, files: [] } as never]);
   assert.match(lines, /^live\tthemes\tpalette$/m);
@@ -63,14 +63,16 @@ const luminance = (argb: number) => [16, 8, 0].map((s) => {
 const contrast = (a: number, b: number) =>
   (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
 
-test("every palette has a light variant, and a style has a value for each tg_style field", () => {
-  assert.deepEqual(Object.keys(contract.theme_light), named);
+const twoLooks = named.filter((n) => n !== "dji");
+
+test("every palette but DJI has a light variant, and a style has a value for each tg_style field", () => {
+  assert.deepEqual(Object.keys(contract.theme_light), twoLooks);
   for (const block of [contract.theme_style, contract.theme_light_style])
     for (const [name, style] of Object.entries(block)) {
       assert.ok(named.includes(name), name);
       assert.equal(style.length, contract.theme.style_fields.length, name);
     }
-  assert.deepEqual(Object.keys(contract.theme_style), Object.keys(contract.theme_light_style));
+  assert.deepEqual(Object.keys(contract.theme_style).filter((n) => n !== "dji"), Object.keys(contract.theme_light_style));
   for (const [name, colors] of Object.entries(contract.theme_console)) {
     assert.ok(named.includes(name), name);
     assert.equal(colors.length, contract.theme.roles.length, name);
@@ -79,7 +81,7 @@ test("every palette has a light variant, and a style has a value for each tg_sty
 
 test("each named palette keeps body text and selected controls readable", () => {
   const all = [...named.map((n) => [n, (contract.theme as unknown as Record<string, number[]>)[n]] as const),
-               ...named.map((n) => [`${n} (light)`, (contract.theme_light as Record<string, number[]>)[n]] as const)];
+               ...twoLooks.map((n) => [`${n} (light)`, (contract.theme_light as Record<string, number[]>)[n]] as const)];
   for (const [name, colors] of all) {
     assert.equal(colors.length, contract.theme.roles.length, name);
     const at = (role: string) => colors[contract.theme.roles.indexOf(role)];
@@ -135,6 +137,7 @@ test("standalone panel renders active theme preview, selector, and conditional C
       assert.equal(previews.length, 1, name);
       assert.equal(previews[0][1], name);
       if (name !== "Custom") assert.doesNotMatch(selected, /type="color"/);
+      assert.equal(/id="themes-dark"/.test(selected), [manifest.config!.dark!.when!.palette].flat().includes(name), `${name}: Dark mode`);
       const palette = palettes[["Original", "Custom"].includes(name) ? "tinkerglass" : key(name)];
       for (const [css, role] of [["card", "card"], ["edge", "card_edge"], ["accent", "accent"], ["ink", "accent_ink"]]) {
         const hex = (palette[contract.theme.roles.indexOf(role)] & 0xffffff).toString(16).padStart(6, "0");
