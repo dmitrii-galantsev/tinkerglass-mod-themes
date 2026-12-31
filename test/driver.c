@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #define _GNU_SOURCE
 #include <assert.h>
+#include <ctype.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -231,6 +232,13 @@ int main(void) {
     packed(TG_THEME_STOCK_ACCENT, 127, TG_THEME_STOCK_ACCENT);
     assert(!theme_palette("unknown"));
     assert(!theme_palette("Custom"));
+    /* a saved name gets its own colors: THEMES is in THEME_NAMES order */
+#define X(k) #k,
+    static const char *const keys[] = { THEMES(X) };
+#undef X
+    for (int i = 0; i < THEME_COUNT; i++)
+        for (const char *n = THEME_NAMES[i + 1], *k = keys[i]; *n || *k; n++, k++)
+            assert(*k == (*n == ' ' ? '_' : toupper((unsigned char)*n)));
     for (int i = 0; i < TG_THEME_NAMES_COUNT; i++) {
         choice = THEME_NAMES[i];
         assert(tg_mod_init(&host) == 0);

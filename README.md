@@ -10,6 +10,7 @@ menu):
 |---|---|---|
 | Original | Each UI's original | Unchanged |
 | Tinkerglass | Teal | Blue-green black |
+| DJI | Yellow (`#FFCC00`) | The look of DJI's own menus: two dark grey panels, a yellow focus ring, green switches, icons over the tabs |
 | Ember | Peach | Warm brown-black |
 | Ocean | Blue | Navy |
 | Violet | Lavender | Purple-black |
@@ -23,7 +24,6 @@ menu):
 | Hannah Montana Linux | Pink | Purple-black, pink and purple title band |
 | Bebian | Purple | Dark grey, purple title band |
 | Ubuntu | Orange (`#E95420`) | Aubergine |
-| DJI | Yellow (`#FFCC00`) | The look of DJI's own menus: two dark grey panels, a yellow focus ring, green switches, icons over the tabs |
 | Custom | Configurable | Configurable |
 
 The Windows looks and TempleOS also change the console's shapes: a title band behind headings, check
